@@ -12,6 +12,14 @@ export interface paths {
     /** Retrieve your user information. */
     get: operations["fetch_self_fetch"];
   };
+  "/users/@me/entitlements": {
+    /**
+     * Retrieve the entitlements you currently hold, such as an active premium subscription.
+     *
+     * Entitlements stop applying at `expires_at`. New entitlements will be in `EntitlementsUpdate` events; however, an entitlement that simply runs out does not send an event event, so you should compare `expires_at` against the current time.
+     */
+    get: operations["fetch_entitlements_fetch_entitlements"];
+  };
   "/users/{target}": {
     /** Retrieve a user's information. */
     get: operations["fetch_user_fetch"];
@@ -285,6 +293,11 @@ export interface paths {
     /** Creates a webhook which 3rd party platforms can use to send messages */
     post: operations["webhook_create_create_webhook"];
   };
+  "/channels/{target}/notifications": {
+    get: operations["notifications_get_notifications_get"];
+    /** Pass the kind of notifications you want to receive for this channel. This overrides any server preferences */
+    put: operations["notifications_set_notifications_set"];
+  };
   "/servers/create": {
     /** Create a new server. */
     post: operations["server_create_create_server"];
@@ -378,6 +391,12 @@ export interface paths {
     put: operations["discover_discover_add_discover_add"];
     /** This cannot be used if your request is no longer in the queue (ie approved or rejected). If you wish to reapply after a rejection, submit another POST. This endpoint is ONLY USEFUL in production on stoat.chat/app . */
     delete: operations["discover_discover_remove_discover_remove"];
+  };
+  "/servers/{target}/notifications": {
+    /** Fetch the kind of notifications you receive for this server. Channels may override this preference */
+    get: operations["notifications_get_notifications_get"];
+    /** Pass the kind of notifications you want to receive for this server. Channels may override this preference */
+    put: operations["notifications_set_notifications_set"];
   };
   "/invites/{target}": {
     /** Fetch an invite by its id. */
@@ -1392,6 +1411,38 @@ export interface components {
       /** @description Id of the owner of this bot */
       owner: string;
     };
+    /** @description Entitlement held by a user */
+    Entitlement: {
+      /** @description Entitlement key */
+      key: components["schemas"]["EntitlementKey"];
+      /** @description Time at which this entitlement stops granting access */
+      expires_at: components["schemas"]["ISO8601 Timestamp"];
+      /**
+       * Format: int64
+       * @description Revision of this entitlement, only ever increases
+       */
+      revision: number;
+      /** @description Name of the issuer that last set this entitlement */
+      source: string;
+      /**
+       * @description Start of the holder's current streak of access
+       *
+       * Carries across lapses the issuer considers short, so it can be earlier than the access running now.
+       */
+      since: components["schemas"]["ISO8601 Timestamp"];
+    };
+    /**
+     * @description Entitlement key
+     *
+     * Each key is identified by a fixed ULID that must be consistent everywhere.
+     */
+    EntitlementKey: "01M4RAYY7V89HXNNNJNN7003CE" | "01M9VFJ37S00000000000ST0AT";
+    /**
+     * Format: date-time
+     * @description ISO8601 formatted timestamp
+     * @example 1970-01-01T00:00:00Z
+     */
+    "ISO8601 Timestamp": string;
     Id: string;
     /** @description User flag reponse */
     FlagResponse: {
@@ -1839,11 +1890,7 @@ export interface components {
      * @enum {string}
      */
     FieldsChannel:
-      | "Description"
-      | "Icon"
-      | "DefaultPermissions"
-      | "Voice"
-      | "Slowmode";
+      "Description" | "Icon" | "DefaultPermissions" | "Voice" | "Slowmode";
     /** @description Invite */
     Invite:
       | {
@@ -1892,12 +1939,6 @@ export interface components {
           /** @description Timestamp at which this invite expires */
           expires?: components["schemas"]["ISO8601 Timestamp"] | null;
         };
-    /**
-     * Format: date-time
-     * @description ISO8601 formatted timestamp
-     * @example 1970-01-01T00:00:00Z
-     */
-    "ISO8601 Timestamp": string;
     /** @description Create Invite */
     DataCreateInvite: {
       /**
@@ -2308,6 +2349,13 @@ export interface components {
           height: number;
           /** @description Positioning and size */
           size: components["schemas"]["ImageSize"];
+          /**
+           * @description Whether the image is animated (GIF, APNG or animated WebP)
+           *
+           * `false` if this could not be determined
+           * @default false
+           */
+          animated?: boolean;
         }
       | {
           /** @enum {string} */
@@ -2463,6 +2511,13 @@ export interface components {
       height: number;
       /** @description Positioning and size */
       size: components["schemas"]["ImageSize"];
+      /**
+       * @description Whether the image is animated (GIF, APNG or animated WebP)
+       *
+       * `false` if this could not be determined
+       * @default false
+       */
+      animated?: boolean;
     };
     /** @description Image positioning and size */
     ImageSize: "Large" | "Preview";
@@ -2536,6 +2591,11 @@ export interface components {
        * https://docs.rs/revolt-models/latest/revolt_models/v0/enum.MessageFlags.html
        */
       flags?: number | null;
+      /**
+       * @description Should this message be auto-acked. Defaults to false
+       * @default false
+       */
+      auto_ack?: boolean;
     };
     /** @description What this message should reply to and how */
     ReplyIntent: {
@@ -2711,6 +2771,11 @@ export interface components {
       name: string;
       avatar?: string | null;
     };
+    /**
+     * @description Notification preference for a channel or server
+     * @enum {string}
+     */
+    NotificationSettingPreference: "AllMessages" | "Mentions" | "None";
     /** @description Information returned when creating server */
     CreateServerLegacyResponse: {
       /** @description Server object */
@@ -2836,8 +2901,7 @@ export interface components {
           categories?: components["schemas"]["Category"][] | null;
           /** @description Configuration for sending system event messages */
           system_messages?:
-            | components["schemas"]["SystemMessageChannels"]
-            | null;
+            components["schemas"]["SystemMessageChannels"] | null;
           /** @description Roles for this server */
           roles?: { [key: string]: components["schemas"]["Role"] };
           /**
@@ -2906,11 +2970,7 @@ export interface components {
      * @enum {string}
      */
     FieldsServer:
-      | "Description"
-      | "Categories"
-      | "SystemMessages"
-      | "Icon"
-      | "Banner";
+      "Description" | "Categories" | "SystemMessages" | "Icon" | "Banner";
     /** @description Create new server channel */
     DataCreateServerChannel: {
       /**
@@ -3845,6 +3905,18 @@ export interface components {
        * @default false
        */
       finished?: boolean;
+      /**
+       * @description De qual faixa é o aviso. Opcional para aceitar agentes antigos.
+       * @default null
+       */
+      track_id?: string | null;
+      /**
+       * @description O agente parou por conta própria: desistiu (várias faixas seguidas sem áudio) ou ficou sozinho na chamada (todo mundo saiu).
+       *
+       * Sem isto o servidor seguia achando que tocava: a fila ficava presa numa faixa "tocando" em silêncio, e a barra corria até o fim dela.
+       * @default false
+       */
+      stopped?: boolean;
     };
     ResolveResponse: {
       tracks: components["schemas"]["Track"][];
@@ -3880,6 +3952,13 @@ export interface components {
        * @description Segundos já tocados da faixa atual
        */
       position_s: number;
+      /**
+       * @description A faixa atual foi pedida mas o áudio ainda não começou a sair.
+       *
+       * Entre o pedido e o primeiro som passam de 5 a 15 s (abrir a página, entrar na sala, começar o download). Sem isto a barra corria nesse tempo e voltava a zero quando a música começava de verdade: parecia tocar sem som. Enquanto `loading`, a posição não anda.
+       * @default false
+       */
+      loading?: boolean;
       queue: components["schemas"]["Track"][];
       repeat: components["schemas"]["Repeat"];
       shuffle: boolean;
@@ -3970,6 +4049,26 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["User"];
+        };
+      };
+      /** An error occurred. */
+      default: {
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  /**
+   * Retrieve the entitlements you currently hold, such as an active premium subscription.
+   *
+   * Entitlements stop applying at `expires_at`. New entitlements will be in `EntitlementsUpdate` events; however, an entitlement that simply runs out does not send an event event, so you should compare `expires_at` against the current time.
+   */
+  fetch_entitlements_fetch_entitlements: {
+    responses: {
+      200: {
+        content: {
+          "application/json": components["schemas"]["Entitlement"][];
         };
       };
       /** An error occurred. */
@@ -5600,6 +5699,50 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["CreateWebhookBody"];
+      };
+    };
+  };
+  /** Fetch the kind of notifications you receive for this server. Channels may override this preference */
+  notifications_get_notifications_get: {
+    parameters: {
+      path: {
+        target: components["schemas"]["Id"];
+      };
+    };
+    responses: {
+      200: {
+        content: {
+          "application/json": components["schemas"]["NotificationSettingPreference"];
+        };
+      };
+      /** An error occurred. */
+      default: {
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  /** Pass the kind of notifications you want to receive for this server. Channels may override this preference */
+  notifications_set_notifications_set: {
+    parameters: {
+      path: {
+        target: components["schemas"]["Id"];
+      };
+    };
+    responses: {
+      /** Success */
+      204: never;
+      /** An error occurred. */
+      default: {
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationSettingPreference"];
       };
     };
   };

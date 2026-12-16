@@ -3,6 +3,7 @@ import { paths } from './schema';
 export type APIRoutes =
 | { method: 'get', path: `/`, parts: 1, params: undefined, response: paths['/']['get']['responses']['200']['content']['application/json'] }
 | { method: 'get', path: `/users/@me`, parts: 2, params: undefined, response: paths['/users/@me']['get']['responses']['200']['content']['application/json'] }
+| { method: 'get', path: `/users/@me/entitlements`, parts: 3, params: undefined, response: paths['/users/@me/entitlements']['get']['responses']['200']['content']['application/json'] }
 | { method: 'get', path: `/users/${string}`, parts: 2, params: undefined, response: paths['/users/{target}']['get']['responses']['200']['content']['application/json'] }
 | { method: 'get', path: '-/users/{target}', parts: 2, params: undefined, response: paths['/users/{target}']['get']['responses']['200']['content']['application/json'] }
 | { method: 'patch', path: `/users/${string}`, parts: 2, params: paths['/users/{target}']['patch']['requestBody']['content']['application/json'], response: paths['/users/{target}']['patch']['responses']['200']['content']['application/json'] }
@@ -133,6 +134,10 @@ export type APIRoutes =
 | { method: 'get', path: '-/channels/{channel_id}/webhooks', parts: 3, params: undefined, response: paths['/channels/{channel_id}/webhooks']['get']['responses']['200']['content']['application/json'] }
 | { method: 'post', path: `/channels/${string}/webhooks`, parts: 3, params: paths['/channels/{channel_id}/webhooks']['post']['requestBody']['content']['application/json'], response: paths['/channels/{channel_id}/webhooks']['post']['responses']['200']['content']['application/json'] }
 | { method: 'post', path: '-/channels/{channel_id}/webhooks', parts: 3, params: paths['/channels/{channel_id}/webhooks']['post']['requestBody']['content']['application/json'], response: paths['/channels/{channel_id}/webhooks']['post']['responses']['200']['content']['application/json'] }
+| { method: 'get', path: `/channels/${string}/notifications`, parts: 3, params: undefined, response: paths['/channels/{target}/notifications']['get']['responses']['200']['content']['application/json'] }
+| { method: 'get', path: '-/channels/{target}/notifications', parts: 3, params: undefined, response: paths['/channels/{target}/notifications']['get']['responses']['200']['content']['application/json'] }
+| { method: 'put', path: `/channels/${string}/notifications`, parts: 3, params: paths['/channels/{target}/notifications']['put']['requestBody']['content']['application/json'], response: undefined }
+| { method: 'put', path: '-/channels/{target}/notifications', parts: 3, params: paths['/channels/{target}/notifications']['put']['requestBody']['content']['application/json'], response: undefined }
 | { method: 'post', path: `/servers/create`, parts: 2, params: paths['/servers/create']['post']['requestBody']['content']['application/json'], response: paths['/servers/create']['post']['responses']['200']['content']['application/json'] }
 | { method: 'get', path: `/servers/${string}`, parts: 2, params: paths['/servers/{target}']['get']['parameters']['query'], response: paths['/servers/{target}']['get']['responses']['200']['content']['application/json'] }
 | { method: 'get', path: '-/servers/{target}', parts: 2, params: paths['/servers/{target}']['get']['parameters']['query'], response: paths['/servers/{target}']['get']['responses']['200']['content']['application/json'] }
@@ -188,6 +193,10 @@ export type APIRoutes =
 | { method: 'put', path: '-/servers/{server}/discover', parts: 3, params: undefined, response: undefined }
 | { method: 'delete', path: `/servers/${string}/discover`, parts: 3, params: undefined, response: undefined }
 | { method: 'delete', path: '-/servers/{server}/discover', parts: 3, params: undefined, response: undefined }
+| { method: 'get', path: `/servers/${string}/notifications`, parts: 3, params: undefined, response: paths['/servers/{target}/notifications']['get']['responses']['200']['content']['application/json'] }
+| { method: 'get', path: '-/servers/{target}/notifications', parts: 3, params: undefined, response: paths['/servers/{target}/notifications']['get']['responses']['200']['content']['application/json'] }
+| { method: 'put', path: `/servers/${string}/notifications`, parts: 3, params: paths['/servers/{target}/notifications']['put']['requestBody']['content']['application/json'], response: undefined }
+| { method: 'put', path: '-/servers/{target}/notifications', parts: 3, params: paths['/servers/{target}/notifications']['put']['requestBody']['content']['application/json'], response: undefined }
 | { method: 'get', path: `/invites/${string}`, parts: 2, params: undefined, response: paths['/invites/{target}']['get']['responses']['200']['content']['application/json'] }
 | { method: 'get', path: '-/invites/{target}', parts: 2, params: undefined, response: paths['/invites/{target}']['get']['responses']['200']['content']['application/json'] }
 | { method: 'post', path: `/invites/${string}`, parts: 2, params: undefined, response: paths['/invites/{target}']['post']['responses']['200']['content']['application/json'] }
